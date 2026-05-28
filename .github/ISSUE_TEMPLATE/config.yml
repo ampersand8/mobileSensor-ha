@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: mobileSensor Android app
+    url: https://github.com/ampersand8/mobileSensor
+    about: Issues with the phone app itself (capture, OCR, the on-device web UI) belong on the app repo.
+  - name: Home Assistant Community
+    url: https://community.home-assistant.io/
+    about: General Home Assistant questions and setup help.

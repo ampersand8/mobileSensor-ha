@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a problem with the mobileSensor Home Assistant integration
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill in as much as you can —
+        logs and versions make issues far quicker to fix.
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I am running the latest version of the integration.
+          required: true
+        - label: I searched existing issues and this has not been reported yet.
+          required: true
+        - label: This is a problem with the integration, not with the mobileSensor Android app.
+          required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what the problem is.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, and what did you expect to happen instead?
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.6.0"
+    validations:
+      required: true
+
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+      placeholder: "0.5.0"
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: mobileSensor app version & phone model
+      placeholder: "app 0.2.0, Pixel 7"
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: >
+        Home Assistant logs (Settings → System → Logs) and, if relevant, a diagnostics
+        download for the device. **Remove anything sensitive** — IP addresses, the
+        Remote control password, webhook IDs, and tokens are not needed.
+      render: text
+    validations:
+      required: false

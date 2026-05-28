@@ -1,0 +1,146 @@
+{
+  "config": {
+    "flow_title": "mobileSensor: {name}",
+    "step": {
+      "user": {
+        "title": "Add mobileSensor phone",
+        "description": "Enter the LAN address of the phone running the mobileSensor app. The default port is 8080. Make sure Remote control is enabled in the app.",
+        "data": {
+          "host": "Host or IP",
+          "port": "Port"
+        }
+      },
+      "auth": {
+        "title": "Authenticate",
+        "description": "Connecting to {host}. If the app has a Remote control password set, enter it now. Leave blank for an open LAN.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate mobileSensor",
+        "description": "The phone at {host} rejected the saved password. Enter the new Remote control password from the app (leave blank if you removed it).",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure mobileSensor",
+        "description": "Update the phone's address or Remote control password. The device must stay the same phone.",
+        "data": {
+          "host": "Host or IP",
+          "port": "Port",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Couldn't reach the phone. Check the IP/port and that the app is running with Remote control enabled.",
+      "invalid_auth": "The phone rejected the password.",
+      "unknown": "Unexpected error talking to the phone."
+    },
+    "abort": {
+      "already_configured": "This phone is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "The phone's settings were updated.",
+      "device_mismatch": "A different phone answered at that address. Check the IP/port — this entry stays bound to the original phone."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "text": {
+        "name": "OCR text"
+      },
+      "value": {
+        "name": "Value"
+      },
+      "last_capture": {
+        "name": "Last capture"
+      },
+      "battery": {
+        "name": "Battery"
+      },
+      "countdown": {
+        "name": "Next capture in"
+      },
+      "illuminance": {
+        "name": "Illuminance"
+      },
+      "wifi_networks": {
+        "name": "Wi-Fi networks"
+      },
+      "bluetooth_devices": {
+        "name": "Bluetooth devices"
+      },
+      "gyroscope_x": {
+        "name": "Gyroscope X"
+      },
+      "gyroscope_y": {
+        "name": "Gyroscope Y"
+      },
+      "gyroscope_z": {
+        "name": "Gyroscope Z"
+      },
+      "magnetometer_x": {
+        "name": "Magnetometer X"
+      },
+      "magnetometer_y": {
+        "name": "Magnetometer Y"
+      },
+      "magnetometer_z": {
+        "name": "Magnetometer Z"
+      },
+      "accelerometer_x": {
+        "name": "Accelerometer X"
+      },
+      "accelerometer_y": {
+        "name": "Accelerometer Y"
+      },
+      "accelerometer_z": {
+        "name": "Accelerometer Z"
+      }
+    },
+    "binary_sensor": {
+      "active": {
+        "name": "Capturing"
+      },
+      "charging": {
+        "name": "Charging"
+      },
+      "rooted": {
+        "name": "Root access"
+      },
+      "direct_charging": {
+        "name": "Direct charging"
+      }
+    },
+    "switch": {
+      "enabled": {
+        "name": "Enabled"
+      },
+      "flash": {
+        "name": "Flash"
+      }
+    },
+    "button": {
+      "capture_now": {
+        "name": "Capture now"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Location"
+      }
+    },
+    "camera": {
+      "stream": {
+        "name": "Camera"
+      }
+    },
+    "image": {
+      "snapshot": {
+        "name": "Camera"
+      }
+    }
+  }
+}

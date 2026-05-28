@@ -1,0 +1,150 @@
+[
+    {
+        "id": "garage",
+        "name": "Garage Meter",
+        "endpoint": "http://homeassistant.local:8123/api/webhook/whid",
+        "hours": 0,
+        "minutes": 5,
+        "seconds": 0,
+        "enabled": true,
+        "sensors": [
+            {
+                "id": "garage-ocr",
+                "type": "ocr",
+                "ocr": {
+                    "crop": {
+                        "left": 15.0,
+                        "top": 22.5,
+                        "width": 70.0,
+                        "height": 55.0
+                    },
+                    "flashEnabled": false
+                },
+                "location": null,
+                "wifi": null,
+                "bluetooth": null,
+                "camera": null
+            }
+        ],
+        "isActive": true,
+        "countdown": "00:04:30",
+        "lastRunIso": "2026-06-13T09:00:00Z"
+    },
+    {
+        "id": "bench",
+        "name": "Lab Bench",
+        "endpoint": "http://homeassistant.local:8123/api/webhook/whid",
+        "hours": 0,
+        "minutes": 0,
+        "seconds": 30,
+        "enabled": true,
+        "sensors": [
+            {
+                "id": "bench-ocr",
+                "type": "ocr",
+                "ocr": {
+                    "crop": {
+                        "left": 15.0,
+                        "top": 22.5,
+                        "width": 70.0,
+                        "height": 55.0
+                    },
+                    "flashEnabled": false
+                },
+                "location": null,
+                "wifi": null,
+                "bluetooth": null,
+                "camera": null
+            },
+            {
+                "id": "bench-loc",
+                "type": "location",
+                "ocr": null,
+                "location": {
+                    "accuracy": "balanced",
+                    "minDistanceMeters": 0.0
+                },
+                "wifi": null,
+                "bluetooth": null,
+                "camera": null
+            },
+            {
+                "id": "bench-wifi",
+                "type": "wifi",
+                "ocr": null,
+                "location": null,
+                "wifi": {
+                    "maxResults": 20,
+                    "minRssi": -100
+                },
+                "bluetooth": null,
+                "camera": null
+            },
+            {
+                "id": "bench-bt",
+                "type": "bluetooth",
+                "ocr": null,
+                "location": null,
+                "wifi": null,
+                "bluetooth": {
+                    "scanSeconds": 10,
+                    "minRssi": -100,
+                    "maxResults": 30
+                },
+                "camera": null
+            },
+            {
+                "id": "bench-light",
+                "type": "light",
+                "ocr": null,
+                "location": null,
+                "wifi": null,
+                "bluetooth": null,
+                "camera": null
+            },
+            {
+                "id": "bench-gyro",
+                "type": "gyroscope",
+                "ocr": null,
+                "location": null,
+                "wifi": null,
+                "bluetooth": null,
+                "camera": null
+            },
+            {
+                "id": "bench-mag",
+                "type": "magnetometer",
+                "ocr": null,
+                "location": null,
+                "wifi": null,
+                "bluetooth": null,
+                "camera": null
+            },
+            {
+                "id": "bench-acc",
+                "type": "accelerometer",
+                "ocr": null,
+                "location": null,
+                "wifi": null,
+                "bluetooth": null,
+                "camera": null
+            },
+            {
+                "id": "bench-camera",
+                "type": "camera",
+                "ocr": null,
+                "location": null,
+                "wifi": null,
+                "bluetooth": null,
+                "camera": {
+                    "quality": 70,
+                    "maxDimension": 1280,
+                    "flashEnabled": false
+                }
+            }
+        ],
+        "isActive": true,
+        "countdown": "00:00:20",
+        "lastRunIso": "2026-06-13T09:05:00Z"
+    }
+]
