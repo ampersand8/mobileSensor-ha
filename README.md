@@ -1,0 +1,77 @@
+# mobileSensor — Home Assistant integration
+
+A custom Home Assistant integration for the **[mobileSensor](https://github.com/ampersand8/mobileSensor)** Android app.
+A mounted phone OCRs a sensor display and pushes readings to Home Assistant.
+With this integration, the phone appears as a real HA device with sensor,
+camera, switch, and button entities — no manual webhook setup, no automations
+needed to get started.
+
+## Features
+
+- **Zeroconf discovery** — the phone advertises itself on the LAN and HA
+  finds it automatically.
+- **Push updates** — every OCR reading hits a HA webhook the integration
+  generates during setup; entities update within a second of capture.
+- **Polled state** — battery, charging, countdown, and "is capturing"
+  status are pulled every 30 seconds.
+- **Two-way control** — switches to start/stop the capture loop and the
+  flash, a button to trigger a one-off capture, and a live MJPEG camera
+  view of the phone.
+
+## Installation (HACS)
+
+1. In HACS, open **Integrations** → ⋯ → **Custom repositories**.
+2. Add `https://github.com/ampersand8/mobilesensor-ha` as an **Integration** repo.
+3. Install **mobileSensor** and restart Home Assistant.
+4. **Settings → Devices & Services → Add Integration → mobileSensor**.
+   If your phone is on the same LAN with the app running and "Remote
+   control" enabled, it should appear under **Discovered**.
+
+## Setup
+
+You need the [mobileSensor app](https://github.com/simon/mobileSensor) **0.2.0 or
+newer** installed on a phone with **Remote control** enabled in its
+settings. A password is optional but recommended.
+
+The config flow will:
+
+1. Probe the phone for its device ID and model.
+2. Generate a webhook URL inside HA.
+3. Push that URL to the phone so OCR readings stream into HA from now on.
+
+After setup, a device named after your phone appears in Settings → Devices
+with the entities below.
+
+## Entities created
+
+| Entity | Type | Notes |
+|---|---|---|
+| `sensor.<phone>_text` | Sensor | Last OCR text. Updates on every capture (push). |
+| `sensor.<phone>_value` | Sensor | First number extracted from the text. Useful for graphs. |
+| `sensor.<phone>_last_capture` | Sensor (timestamp) | When the most recent reading arrived. |
+| `sensor.<phone>_battery` | Sensor (battery %) | Phone battery, polled every 30s. |
+| `sensor.<phone>_countdown` | Sensor (duration) | Seconds until next capture. |
+| `binary_sensor.<phone>_active` | Binary sensor | Capture loop running. |
+| `binary_sensor.<phone>_charging` | Binary sensor | Phone is charging. |
+| `binary_sensor.<phone>_rooted` | Binary sensor | Diagnostic — direct sysfs charging available. |
+| `switch.<phone>_capture_loop` | Switch | Start/stop the OCR scheduler. |
+| `switch.<phone>_flash` | Switch | Turn the camera torch on or off. |
+| `button.<phone>_capture_now` | Button | Take one OCR reading immediately. |
+| `camera.<phone>` | Camera | Live MJPEG view from the phone's camera. |
+
+## Troubleshooting
+
+- **Phone not discovered**: confirm Remote control is enabled in the app and
+  that HA and the phone are on the same VLAN. mDNS rarely crosses subnets.
+  Use **Add Integration → mobileSensor → Configure manually** and type the
+  phone's IP and port (default `8080`).
+- **401 from phone**: the password changed or wasn't accepted. Re-add the
+  integration with the correct password.
+- **Readings stop arriving**: check the app's console (in the app or via
+  the embedded web UI at `http://<phone-ip>:8080/`). The phone needs to
+  reach HA's URL — make sure the `external_url` or `internal_url` in HA
+  resolves from the phone.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
