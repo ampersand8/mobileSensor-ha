@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -45,9 +43,7 @@ class MobileSensorPollEntity(CoordinatorEntity[MobileSensorCoordinator]):
         entry = coordinator.entry
         self._attr_unique_id = f"{entry.data[CONF_DEVICE_ID]}_{key}"
         self._attr_translation_key = key
-        self._attr_device_info = build_device_info(
-            entry, entry.data["host"], entry.data["port"]
-        )
+        self._attr_device_info = build_device_info(entry, entry.data["host"], entry.data["port"])
 
 
 class MobileSensorPushEntity(Entity):
@@ -56,9 +52,7 @@ class MobileSensorPushEntity(Entity):
     _attr_has_entity_name = True
     _attr_should_poll = False
 
-    def __init__(
-        self, coordinator: MobileSensorCoordinator, key: str
-    ) -> None:
+    def __init__(self, coordinator: MobileSensorCoordinator, key: str) -> None:
         # Push entities don't subclass CoordinatorEntity, but we still need
         # the entry data and the coordinator's API for restoration calls.
         self._coordinator = coordinator
@@ -66,9 +60,7 @@ class MobileSensorPushEntity(Entity):
         self._entry = entry
         self._attr_unique_id = f"{entry.data[CONF_DEVICE_ID]}_{key}"
         self._attr_translation_key = key
-        self._attr_device_info = build_device_info(
-            entry, entry.data["host"], entry.data["port"]
-        )
+        self._attr_device_info = build_device_info(entry, entry.data["host"], entry.data["port"])
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to webhook readings for this entry."""

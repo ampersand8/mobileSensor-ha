@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .entity import MobileSensorPollEntity, build_device_info
+from .entity import MobileSensorPollEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ async def async_setup_entry(
     async_add_entities(
         [
             CaptureLoopSwitch(runtime.coordinator),
-            FlashSwitch(runtime.coordinator, runtime.api),
+            FlashSwitch(runtime.coordinator),
         ]
     )
 
@@ -54,38 +54,37 @@ class CaptureLoopSwitch(MobileSensorPollEntity, SwitchEntity):
         await self.coordinator.async_request_refresh()
 
 
-class FlashSwitch(SwitchEntity):
-    """Immediate camera torch toggle via /api/flash.
+class FlashSwitch(MobileSensorPollEntity, SwitchEntity):
+    """Camera torch toggle via /api/flash.
 
-    The app's REST API doesn't expose current torch state, so this switch is
-    optimistic — it reflects the last command we sent.
+    State follows ``/api/state.torchOn``. Writes are applied optimistically for a
+    snappy UI and reconciled on the next coordinator refresh. If the phone runs an
+    older app build that doesn't report ``torchOn``, the switch falls back to the
+    last command we sent.
     """
 
-    _attr_has_entity_name = True
-    _attr_translation_key = "flash"
-    _attr_assumed_state = True
-    _attr_should_poll = False
+    _attr_device_class = SwitchDeviceClass.SWITCH
 
-    def __init__(self, coordinator, api) -> None:
-        entry = coordinator.entry
-        self._entry = entry
-        self._api = api
-        self._is_on = False
-        self._attr_unique_id = f"{entry.data['device_id']}_flash"
-        self._attr_device_info = build_device_info(
-            entry, entry.data["host"], entry.data["port"]
-        )
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, key="flash")
+        self._api = coordinator.api
+        self._optimistic: bool | None = None
 
     @property
-    def is_on(self) -> bool:
-        return self._is_on
+    def is_on(self) -> bool | None:
+        value = (self.coordinator.data or {}).get("torchOn")
+        if value is not None:
+            return bool(value)
+        return self._optimistic
 
     async def async_turn_on(self, **_: Any) -> None:
         await self._api.set_flash(True)
-        self._is_on = True
+        self._optimistic = True
         self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **_: Any) -> None:
         await self._api.set_flash(False)
-        self._is_on = False
+        self._optimistic = False
         self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()

@@ -30,9 +30,7 @@ class Reading:
 
 
 @callback
-def async_register_webhook(
-    hass: HomeAssistant, entry: ConfigEntry, webhook_id: str
-) -> None:
+def async_register_webhook(hass: HomeAssistant, entry: ConfigEntry, webhook_id: str) -> None:
     """Register the webhook that receives OCR readings from the phone."""
 
     async def _handle(hass: HomeAssistant, _webhook_id: str, request: Request) -> Response:
@@ -53,9 +51,7 @@ def async_register_webhook(
             return Response(status=400, text="missing text/timestamp")
 
         reading = Reading(text=text, timestamp=timestamp)
-        async_dispatcher_send(
-            hass, f"{SIGNAL_READING}_{entry.entry_id}", reading
-        )
+        async_dispatcher_send(hass, f"{SIGNAL_READING}_{entry.entry_id}", reading)
         return Response(status=200, text="ok")
 
     ha_webhook.async_register(

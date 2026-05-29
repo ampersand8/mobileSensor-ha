@@ -9,7 +9,6 @@ auth/connectivity failures distinctly.
 
 from __future__ import annotations
 
-import asyncio
 import base64
 import logging
 from dataclasses import dataclass
@@ -104,13 +103,11 @@ class MobileSensorApi:
                     raise AuthError(f"{method} {path} returned 401")
                 if resp.status >= 400:
                     body = await resp.text()
-                    raise HttpError(
-                        f"{method} {path} returned {resp.status}: {body[:200]}"
-                    )
+                    raise HttpError(f"{method} {path} returned {resp.status}: {body[:200]}")
                 if resp.content_type == "application/json":
                     return await resp.json()
                 return await resp.text()
-        except (asyncio.TimeoutError, ClientError) as err:
+        except (TimeoutError, ClientError) as err:
             raise ConnectError(f"{method} {path} failed: {err}") from err
 
     # --- Endpoint wrappers ---

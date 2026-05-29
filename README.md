@@ -15,8 +15,11 @@ needed to get started.
 - **Polled state** — battery, charging, countdown, and "is capturing"
   status are pulled every 30 seconds.
 - **Two-way control** — switches to start/stop the capture loop and the
-  flash, a button to trigger a one-off capture, and a live MJPEG camera
-  view of the phone.
+  flash (state-backed from the phone), a button to trigger a one-off
+  capture, and a live MJPEG camera view of the phone.
+- **Self-healing auth** — change the app password and HA prompts you to
+  re-authenticate; no need to delete and re-add. Address and password are
+  also editable via **Reconfigure**.
 
 ## Installation (HACS)
 
@@ -65,12 +68,16 @@ with the entities below.
   that HA and the phone are on the same VLAN. mDNS rarely crosses subnets.
   Use **Add Integration → mobileSensor → Configure manually** and type the
   phone's IP and port (default `8080`).
-- **401 from phone**: the password changed or wasn't accepted. Re-add the
-  integration with the correct password.
+- **Password changed (401)**: HA notices and starts a **re-authentication**
+  prompt — just enter the new password. You don't need to delete the device.
+  To change the phone's address as well, use the integration's
+  **Reconfigure** option.
 - **Readings stop arriving**: check the app's console (in the app or via
   the embedded web UI at `http://<phone-ip>:8080/`). The phone needs to
-  reach HA's URL — make sure the `external_url` or `internal_url` in HA
-  resolves from the phone.
+  reach HA's URL. Set HA's **internal URL** (Settings → System → Network) to
+  one the phone can resolve on the LAN — the integration prefers that URL when
+  it auto-points the phone at the webhook. If no URL is configured, the
+  integration logs a warning and you can set the endpoint manually in the app.
 
 ## License
 

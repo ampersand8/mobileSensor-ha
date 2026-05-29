@@ -12,8 +12,8 @@ from custom_components.mobilesensor.api import (
     AuthError,
     ConnectError,
     DeviceInfo,
-    MobileSensorApi,
     HttpError,
+    MobileSensorApi,
 )
 
 

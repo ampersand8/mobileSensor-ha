@@ -30,9 +30,7 @@ class CaptureNowButton(ButtonEntity):
         entry = coordinator.entry
         self._api = api
         self._attr_unique_id = f"{entry.data['device_id']}_capture_now"
-        self._attr_device_info = build_device_info(
-            entry, entry.data["host"], entry.data["port"]
-        )
+        self._attr_device_info = build_device_info(entry, entry.data["host"], entry.data["port"])
 
     async def async_press(self) -> None:
         await self._api.capture_now()

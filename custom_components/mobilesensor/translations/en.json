@@ -16,6 +16,22 @@
         "data": {
           "password": "Password"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate mobileSensor",
+        "description": "The phone at {host} rejected the saved password. Enter the new Remote control password from the app (leave blank if you removed it).",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure mobileSensor",
+        "description": "Update the phone's address or Remote control password. The device must stay the same phone.",
+        "data": {
+          "host": "Host or IP",
+          "port": "Port",
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -24,7 +40,10 @@
       "unknown": "Unexpected error talking to the phone."
     },
     "abort": {
-      "already_configured": "This phone is already configured."
+      "already_configured": "This phone is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "The phone's settings were updated.",
+      "device_mismatch": "A different phone answered at that address. Check the IP/port — this entry stays bound to the original phone."
     }
   },
   "entity": {
