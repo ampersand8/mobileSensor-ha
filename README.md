@@ -79,6 +79,12 @@ with the entities below.
   it auto-points the phone at the webhook. If no URL is configured, the
   integration logs a warning and you can set the endpoint manually in the app.
 
+## Development
+
+Contributing or hacking on the integration? See [DEVELOPMENT.md](DEVELOPMENT.md) for
+how to set up a dev environment, lint, run the tests and coverage, and an overview of
+how the integration works internally.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

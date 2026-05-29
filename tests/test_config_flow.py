@@ -44,9 +44,10 @@ def _make_device(
 
 async def test_user_flow_happy_path(hass: HomeAssistant) -> None:
     """Manual host/port + blank password creates an entry with a webhook id."""
-    with patch(
-        "custom_components.mobilesensor.config_flow.MobileSensorApi",
-    ) as mock_api_cls:
+    with (
+        patch("custom_components.mobilesensor.config_flow.MobileSensorApi") as mock_api_cls,
+        patch("custom_components.mobilesensor.async_setup_entry", return_value=True),
+    ):
         mock_api_cls.return_value.get_device = AsyncMock(return_value=_make_device())
 
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
@@ -62,6 +63,7 @@ async def test_user_flow_happy_path(hass: HomeAssistant) -> None:
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_PASSWORD: ""}
         )
+        await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Pixel 7"
@@ -123,9 +125,10 @@ async def test_zeroconf_flow_happy_path(hass: HomeAssistant) -> None:
         properties={"id": "abc-123", "name": "Pixel 7", "ver": "0.2.0"},
     )
 
-    with patch(
-        "custom_components.mobilesensor.config_flow.MobileSensorApi",
-    ) as mock_api_cls:
+    with (
+        patch("custom_components.mobilesensor.config_flow.MobileSensorApi") as mock_api_cls,
+        patch("custom_components.mobilesensor.async_setup_entry", return_value=True),
+    ):
         mock_api_cls.return_value.get_device = AsyncMock(return_value=_make_device())
 
         result = await hass.config_entries.flow.async_init(
@@ -138,6 +141,7 @@ async def test_zeroconf_flow_happy_path(hass: HomeAssistant) -> None:
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_PASSWORD: ""}
         )
+        await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_HOST] == "192.168.1.42"

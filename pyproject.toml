@@ -32,3 +32,10 @@ warn_unreachable = true
 testpaths = ["tests"]
 asyncio_mode = "auto"
 addopts = "-ra -q"
+
+[tool.coverage.run]
+source = ["custom_components/mobilesensor"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
