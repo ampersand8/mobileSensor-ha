@@ -103,7 +103,7 @@ def async_register_webhook(hass: HomeAssistant, entry: ConfigEntry, webhook_id: 
     async def _handle(hass: HomeAssistant, _webhook_id: str, request: Request) -> Response:
         try:
             payload = await request.json()
-        except (json.JSONDecodeError, ValueError):
+        except json.JSONDecodeError, ValueError:
             _LOGGER.warning("Webhook %s received non-JSON payload", _webhook_id)
             return Response(status=400, text="invalid json")
         if not isinstance(payload, dict):

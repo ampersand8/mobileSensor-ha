@@ -4,7 +4,7 @@ This is the developer guide. For installation and end-user docs, see [README.md]
 
 ## Overview
 
-**mobileSensor-ha** is a Python 3.12+ [Home Assistant](https://www.home-assistant.io/)
+**mobileSensor-ha** is a Python 3.14+ [Home Assistant](https://www.home-assistant.io/)
 custom integration. All integration code lives under
 [custom_components/mobilesensor/](custom_components/mobilesensor/). It bridges the
 [mobileSensor](https://github.com/ampersand8/mobileSensor) Android app into Home
@@ -15,7 +15,7 @@ by HACS or copied into a Home Assistant `custom_components/` directory.
 
 ## Prerequisites
 
-- **Python 3.12+** (CI runs the suite on both 3.12 and 3.13).
+- **Python 3.14+** (CI runs the suite on 3.14).
 - **git**.
 
 No Home Assistant install is required to run the tests — the test dependencies pull in
@@ -48,7 +48,7 @@ development:
 ## Linting and formatting
 
 Configuration lives in [pyproject.toml](pyproject.toml) under `[tool.ruff]`
-(line length 100, target `py312`, rule sets `E, F, I, B, UP, SIM, RUF`). These are the
+(line length 100, target `py314`, rule sets `E, F, I, B, UP, SIM, RUF`). These are the
 exact commands CI runs ([.github/workflows/tests.yml](.github/workflows/tests.yml)):
 
 ```bash
@@ -203,8 +203,8 @@ missing HA URL or an unreachable phone is logged and skipped, never failing setu
 
 Two workflows under [.github/workflows/](.github/workflows/) gate changes:
 
-- **[tests.yml](.github/workflows/tests.yml)** — on every push and PR, across Python
-  3.12 and 3.13: `ruff check .`, `ruff format --check .`, then `pytest --tb=short`.
+- **[tests.yml](.github/workflows/tests.yml)** — on every push and PR, on Python 3.14:
+  `ruff check .`, `ruff format --check .`, then `pytest --tb=short`.
 - **[validate.yml](.github/workflows/validate.yml)** — on push, PR, and a weekly
   schedule: hassfest and HACS validation.
 

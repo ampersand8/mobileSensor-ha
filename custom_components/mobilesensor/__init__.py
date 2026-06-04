@@ -91,7 +91,7 @@ async def _async_push_webhook_url(
 
     try:
         current = await api.get_config()
-    except (AuthError, ConnectError, HttpError):
+    except AuthError, ConnectError, HttpError:
         current = {}
 
     if current.get("endpoint") == webhook_url:

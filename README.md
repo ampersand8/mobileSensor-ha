@@ -85,6 +85,29 @@ Contributing or hacking on the integration? See [DEVELOPMENT.md](DEVELOPMENT.md)
 how to set up a dev environment, lint, run the tests and coverage, and an overview of
 how the integration works internally.
 
+### Running the tests locally
+
+You need **Python 3.14+**. From the repo root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install --upgrade pip
+pip install -r requirements_test.txt
+```
+
+Then run exactly what CI runs:
+
+```bash
+ruff check .            # lint
+ruff format --check .   # formatting
+pytest --tb=short       # test suite
+```
+
+If all three pass locally, the [Tests workflow](.github/workflows/tests.yml) should be
+green too. See [DEVELOPMENT.md](DEVELOPMENT.md) for running single tests, coverage
+reports, and auto-fixing lint issues.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
