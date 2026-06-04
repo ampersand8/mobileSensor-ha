@@ -48,26 +48,86 @@
   },
   "entity": {
     "sensor": {
-      "text": { "name": "OCR text" },
-      "value": { "name": "Value" },
-      "last_capture": { "name": "Last capture" },
-      "battery": { "name": "Battery" },
-      "countdown": { "name": "Next capture in" }
+      "text": {
+        "name": "OCR text"
+      },
+      "value": {
+        "name": "Value"
+      },
+      "last_capture": {
+        "name": "Last capture"
+      },
+      "battery": {
+        "name": "Battery"
+      },
+      "countdown": {
+        "name": "Next capture in"
+      },
+      "illuminance": {
+        "name": "Illuminance"
+      },
+      "wifi_networks": {
+        "name": "Wi-Fi networks"
+      },
+      "bluetooth_devices": {
+        "name": "Bluetooth devices"
+      },
+      "gyroscope_x": {
+        "name": "Gyroscope X"
+      },
+      "gyroscope_y": {
+        "name": "Gyroscope Y"
+      },
+      "gyroscope_z": {
+        "name": "Gyroscope Z"
+      },
+      "magnetometer_x": {
+        "name": "Magnetometer X"
+      },
+      "magnetometer_y": {
+        "name": "Magnetometer Y"
+      },
+      "magnetometer_z": {
+        "name": "Magnetometer Z"
+      },
+      "accelerometer_x": {
+        "name": "Accelerometer X"
+      },
+      "accelerometer_y": {
+        "name": "Accelerometer Y"
+      },
+      "accelerometer_z": {
+        "name": "Accelerometer Z"
+      }
     },
     "binary_sensor": {
-      "active": { "name": "Capturing" },
-      "charging": { "name": "Charging" },
-      "rooted": { "name": "Root access" }
+      "active": {
+        "name": "Capturing"
+      },
+      "charging": {
+        "name": "Charging"
+      },
+      "rooted": {
+        "name": "Root access"
+      }
     },
     "switch": {
-      "capture_loop": { "name": "Capture loop" },
-      "flash": { "name": "Flash" }
+      "capture_loop": {
+        "name": "Capture loop"
+      },
+      "flash": {
+        "name": "Flash"
+      }
     },
     "button": {
-      "capture_now": { "name": "Capture now" }
+      "capture_now": {
+        "name": "Capture now"
+      }
     },
     "camera": {
-      "stream": { "name": "Camera" }
+      "stream": {
+        "name": "Camera"
+      }
     }
   }
 }
