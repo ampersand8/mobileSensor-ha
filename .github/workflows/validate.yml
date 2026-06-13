@@ -17,8 +17,14 @@ jobs:
   hacs:
     name: HACS
     runs-on: ubuntu-latest
+    # HACS validation downloads raw files over the network and checks the public
+    # brands repo, so it only works on public repos. Skip it while this repo is
+    # private (hassfest still validates the manifest from the checkout).
+    if: ${{ !github.event.repository.private }}
     steps:
       - uses: actions/checkout@v4
       - uses: hacs/action@main
         with:
           category: integration
+          # Domain isn't registered in home-assistant/brands yet.
+          ignore: brands

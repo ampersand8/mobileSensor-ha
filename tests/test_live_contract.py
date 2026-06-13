@@ -120,9 +120,7 @@ async def test_client_speaks_the_contract_over_a_live_server(socket_enabled: Non
         await server.close()
 
 
-async def test_coordinator_merges_live_endpoints(
-    hass: HomeAssistant, socket_enabled: None
-) -> None:
+async def test_coordinator_merges_live_endpoints(hass: HomeAssistant, socket_enabled: None) -> None:
     server = TestServer(_build_app())
     await server.start_server()
     try:

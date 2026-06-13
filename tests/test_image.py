@@ -55,7 +55,9 @@ def _reading(**kwargs) -> Reading:
 async def test_image_decodes_and_serves_jpeg(hass: HomeAssistant) -> None:
     img = MobileSensorImage(hass, _coordinator(), "bench", "Lab Bench")
 
-    img._apply(_reading(camera={"jpegBase64": _JPEG_B64, "width": 1280, "height": 960, "quality": 70}))
+    img._apply(
+        _reading(camera={"jpegBase64": _JPEG_B64, "width": 1280, "height": 960, "quality": 70})
+    )
 
     assert await img.async_image() == _JPEG
     assert img.content_type == "image/jpeg"

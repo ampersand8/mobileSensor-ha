@@ -18,9 +18,7 @@ from custom_components.mobilesensor.const import (
 from custom_components.mobilesensor.switch import FlashSwitch, ScheduleEnabledSwitch
 
 
-def _coordinator(
-    data: dict | None = None, *, schedule: dict | None = None
-) -> MagicMock:
+def _coordinator(data: dict | None = None, *, schedule: dict | None = None) -> MagicMock:
     entry = MagicMock()
     entry.entry_id = "e1"
     entry.title = "Pixel 7"

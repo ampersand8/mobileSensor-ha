@@ -51,7 +51,9 @@ class MobileSensorImage(SchedulePushEntity, ImageEntity):
 
     _attr_content_type = "image/jpeg"
 
-    def __init__(self, hass: HomeAssistant, coordinator, schedule_id: str, schedule_name: str) -> None:
+    def __init__(
+        self, hass: HomeAssistant, coordinator, schedule_id: str, schedule_name: str
+    ) -> None:
         SchedulePushEntity.__init__(self, coordinator, schedule_id, schedule_name, key="snapshot")
         ImageEntity.__init__(self, hass)
         self._image_bytes: bytes | None = None
@@ -69,7 +71,9 @@ class MobileSensorImage(SchedulePushEntity, ImageEntity):
             _LOGGER.debug("Schedule %s sent an undecodable camera image", self._schedule_id)
             return
         # Bump the timestamp so HA's image proxy refetches the new frame.
-        self._attr_image_last_updated = dt_util.parse_datetime(reading.timestamp) or dt_util.utcnow()
+        self._attr_image_last_updated = (
+            dt_util.parse_datetime(reading.timestamp) or dt_util.utcnow()
+        )
 
     async def async_image(self) -> bytes | None:
         return self._image_bytes
