@@ -44,6 +44,7 @@ class Reading:
     gyroscope: dict | None = None  # {x, y, z} rad/s
     magnetometer: dict | None = None  # {x, y, z} µT
     accelerometer: dict | None = None  # {x, y, z} m/s²
+    camera: dict | None = None  # {jpegBase64, width, height, quality}
 
 
 def _opt_dict(payload: dict, key: str) -> dict | None:
@@ -100,6 +101,7 @@ def _parse_envelope(payload: dict) -> Reading | None:
         gyroscope=_opt_dict(payload, "gyroscope"),
         magnetometer=_opt_dict(payload, "magnetometer"),
         accelerometer=_opt_dict(payload, "accelerometer"),
+        camera=_opt_dict(payload, "camera"),
     )
 
 

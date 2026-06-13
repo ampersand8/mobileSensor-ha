@@ -136,6 +136,11 @@
       "stream": {
         "name": "Camera"
       }
+    },
+    "image": {
+      "snapshot": {
+        "name": "Camera"
+      }
     }
   }
 }

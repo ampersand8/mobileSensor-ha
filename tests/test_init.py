@@ -27,12 +27,13 @@ WEBHOOK_URL = f"http://homeassistant.local:8123/api/webhook/{WEBHOOK_ID}"
 
 # The camera platform pulls in homeassistant.components.camera, whose import
 # chain requires the optional native `turbojpeg` wheel. That isn't part of the
-# HA test deps, so we forward only the lightweight platforms here and cover the
-# camera separately (guarded by importorskip).
+# HA test deps, so we forward only the lightweight platforms here (image included)
+# and cover the camera separately (guarded by importorskip).
 _PLATFORMS_NO_CAMERA = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.DEVICE_TRACKER,
+    Platform.IMAGE,
     Platform.SENSOR,
     Platform.SWITCH,
 ]

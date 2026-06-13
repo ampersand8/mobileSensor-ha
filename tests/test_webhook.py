@@ -108,6 +108,7 @@ async def test_full_envelope_dispatches_all_sensor_fields(
     assert reading.gyroscope == envelope["gyroscope"]
     assert reading.magnetometer == envelope["magnetometer"]
     assert reading.accelerometer == envelope["accelerometer"]
+    assert reading.camera == envelope["camera"]
 
 
 async def test_int_light_is_coerced_to_float(
@@ -228,6 +229,7 @@ async def test_envelope_with_mistyped_sensor_fields_degrades_to_none(
             "light": "bright",
             "wifi": "lots",
             "gyroscope": [1, 2, 3],
+            "camera": "snap",
         },
     )
     assert resp.status == 200
@@ -237,6 +239,7 @@ async def test_envelope_with_mistyped_sensor_fields_degrades_to_none(
     assert reading.light is None
     assert reading.wifi is None
     assert reading.gyroscope is None
+    assert reading.camera is None
 
 
 async def test_envelope_without_timestamp_is_rejected(

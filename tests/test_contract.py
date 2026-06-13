@@ -38,6 +38,7 @@ from custom_components.mobilesensor.const import (
 )
 from custom_components.mobilesensor.coordinator import MobileSensorCoordinator
 from custom_components.mobilesensor.device_tracker import MobileSensorTracker
+from custom_components.mobilesensor.image import MobileSensorImage
 from custom_components.mobilesensor.sensor import (
     BatterySensor,
     BluetoothDeviceCountSensor,
@@ -154,6 +155,7 @@ async def test_schedule_fixture_drives_the_right_entity_set() -> None:
         "gyroscope",
         "magnetometer",
         "accelerometer",
+        "camera",
     }
 
 
@@ -204,6 +206,20 @@ async def test_full_envelope_fixture_drives_the_location_tracker(hass: HomeAssis
     assert tracker.extra_state_attributes["fixTime"] == "2026-06-13T09:05:00Z"
     assert tracker.extra_state_attributes["bearing"] == 90.0
     assert tracker.unique_id == "phone-abc_bench_location"
+
+
+async def test_full_envelope_fixture_drives_the_camera_image(hass: HomeAssistant) -> None:
+    coordinator = await _coordinator_from_fixtures(hass)
+    reading = _parse_envelope(_load("envelope_full.json"))
+
+    image = MobileSensorImage(hass, coordinator, "bench", "Lab Bench")
+    image._apply(reading)
+
+    # The app's fixture encodes a tiny SOI+EOI JPEG ("/9j/2Q==").
+    assert await image.async_image() == bytes([0xFF, 0xD8, 0xFF, 0xD9])
+    assert image.content_type == "image/jpeg"
+    assert image.image_last_updated is not None
+    assert image.unique_id == "phone-abc_bench_snapshot"
 
 
 async def test_ocr_envelope_fixture_drives_the_ocr_sensors(hass: HomeAssistant) -> None:

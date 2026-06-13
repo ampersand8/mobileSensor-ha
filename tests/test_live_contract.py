@@ -150,6 +150,7 @@ async def test_coordinator_merges_live_endpoints(
             "gyroscope",
             "magnetometer",
             "accelerometer",
+            "camera",
         }
     finally:
         await server.close()

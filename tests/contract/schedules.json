@@ -22,7 +22,8 @@
                 },
                 "location": null,
                 "wifi": null,
-                "bluetooth": null
+                "bluetooth": null,
+                "camera": null
             }
         ],
         "isActive": true,
@@ -52,7 +53,8 @@
                 },
                 "location": null,
                 "wifi": null,
-                "bluetooth": null
+                "bluetooth": null,
+                "camera": null
             },
             {
                 "id": "bench-loc",
@@ -63,7 +65,8 @@
                     "minDistanceMeters": 0.0
                 },
                 "wifi": null,
-                "bluetooth": null
+                "bluetooth": null,
+                "camera": null
             },
             {
                 "id": "bench-wifi",
@@ -74,7 +77,8 @@
                     "maxResults": 20,
                     "minRssi": -100
                 },
-                "bluetooth": null
+                "bluetooth": null,
+                "camera": null
             },
             {
                 "id": "bench-bt",
@@ -86,7 +90,8 @@
                     "scanSeconds": 10,
                     "minRssi": -100,
                     "maxResults": 30
-                }
+                },
+                "camera": null
             },
             {
                 "id": "bench-light",
@@ -94,7 +99,8 @@
                 "ocr": null,
                 "location": null,
                 "wifi": null,
-                "bluetooth": null
+                "bluetooth": null,
+                "camera": null
             },
             {
                 "id": "bench-gyro",
@@ -102,7 +108,8 @@
                 "ocr": null,
                 "location": null,
                 "wifi": null,
-                "bluetooth": null
+                "bluetooth": null,
+                "camera": null
             },
             {
                 "id": "bench-mag",
@@ -110,7 +117,8 @@
                 "ocr": null,
                 "location": null,
                 "wifi": null,
-                "bluetooth": null
+                "bluetooth": null,
+                "camera": null
             },
             {
                 "id": "bench-acc",
@@ -118,7 +126,21 @@
                 "ocr": null,
                 "location": null,
                 "wifi": null,
-                "bluetooth": null
+                "bluetooth": null,
+                "camera": null
+            },
+            {
+                "id": "bench-camera",
+                "type": "camera",
+                "ocr": null,
+                "location": null,
+                "wifi": null,
+                "bluetooth": null,
+                "camera": {
+                    "quality": 70,
+                    "maxDimension": 1280,
+                    "flashEnabled": false
+                }
             }
         ],
         "isActive": true,
