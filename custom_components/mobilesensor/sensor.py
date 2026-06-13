@@ -1,10 +1,16 @@
-"""Sensor entities for mobileSensor — push (webhook) and poll (coordinator)."""
+"""Sensor entities for mobileSensor.
+
+Device-global: phone battery (polled). Everything else is per-schedule — a schedule's OCR
+text/value, last-capture timestamp, countdown, illuminance, Wi-Fi/Bluetooth scan counts and
+three-axis hardware readings — created only for the sensors a schedule actually carries.
+"""
 
 from __future__ import annotations
 
 import logging
 import re
 from datetime import UTC, datetime
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -14,10 +20,17 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import LIGHT_LUX, PERCENTAGE, UnitOfTime
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .entity import MobileSensorPollEntity, MobileSensorPushEntity
+from .coordinator import MobileSensorCoordinator
+from .entity import (
+    MobileSensorPollEntity,
+    SchedulePollEntity,
+    SchedulePushEntity,
+    setup_schedule_entities,
+)
 from .webhook import Reading
 
 _LOGGER = logging.getLogger(__name__)
@@ -68,91 +81,107 @@ def _parse_iso_timestamp(value: str | None) -> datetime | None:
     return dt
 
 
+def schedule_sensor_types(schedule: dict[str, Any]) -> set[str]:
+    """The wire ``type`` discriminators of the sensors attached to a schedule."""
+    return {s.get("type") for s in schedule.get("sensors", []) if isinstance(s, dict)}
+
+
+# (reading field, native unit) for the three-axis hardware sensors.
+TRIAXIAL_SENSORS: tuple[tuple[str, str], ...] = (
+    ("gyroscope", "rad/s"),
+    ("magnetometer", "µT"),
+    ("accelerometer", "m/s²"),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Register sensor entities for a mobileSensor device."""
+    """Register the device-global battery sensor and per-schedule sensors."""
     runtime = hass.data[DOMAIN][entry.entry_id]
     coordinator = runtime.coordinator
-    entities: list[SensorEntity] = [
-        OcrTextSensor(coordinator),
-        OcrValueSensor(coordinator),
-        LastCaptureSensor(coordinator),
-        BatterySensor(coordinator),
-        CountdownSensor(coordinator),
-        IlluminanceSensor(coordinator),
-        WifiNetworkCountSensor(coordinator),
-        BluetoothDeviceCountSensor(coordinator),
-    ]
-    for sensor_key, unit in TRIAXIAL_SENSORS:
-        entities.extend(
-            TriaxialAxisSensor(coordinator, sensor_key, axis, unit) for axis in ("x", "y", "z")
-        )
-    async_add_entities(entities)
+
+    async_add_entities([BatterySensor(coordinator)])
+
+    def build(schedule: dict[str, Any]) -> list[Entity]:
+        sid = schedule["id"]
+        name = schedule.get("name") or sid
+        types = schedule_sensor_types(schedule)
+        entities: list[Entity] = [
+            CountdownSensor(coordinator, sid, name),
+            LastCaptureSensor(coordinator, sid, name),
+        ]
+        if "ocr" in types:
+            entities.append(OcrTextSensor(coordinator, sid, name))
+            entities.append(OcrValueSensor(coordinator, sid, name))
+        if "light" in types:
+            entities.append(IlluminanceSensor(coordinator, sid, name))
+        if "wifi" in types:
+            entities.append(WifiNetworkCountSensor(coordinator, sid, name))
+        if "bluetooth" in types:
+            entities.append(BluetoothDeviceCountSensor(coordinator, sid, name))
+        for sensor_key, unit in TRIAXIAL_SENSORS:
+            if sensor_key in types:
+                entities.extend(
+                    TriaxialAxisSensor(coordinator, sid, name, sensor_key, axis, unit)
+                    for axis in ("x", "y", "z")
+                )
+        return entities
+
+    setup_schedule_entities(entry, coordinator, async_add_entities, build)
 
 
-# --- Push (webhook-driven) ---
+# --- Per-schedule push (webhook-driven) ---
 
 
-class _PushReadingSensor(MobileSensorPushEntity, SensorEntity):
-    """Shared scaffolding for entities updated by webhook readings."""
+class OcrTextSensor(SchedulePushEntity, SensorEntity):
+    """Raw OCR text from the most recent capture for this schedule."""
 
-    def _handle_reading(self, reading: Reading) -> None:
-        self._apply(reading)
-        self.async_write_ha_state()
-
-    def _apply(self, reading: Reading) -> None:  # pragma: no cover - subclass
-        raise NotImplementedError
-
-
-class OcrTextSensor(_PushReadingSensor):
-    """Raw OCR text from the most recent capture."""
-
-    def __init__(self, coordinator) -> None:
-        super().__init__(coordinator, key="text")
+    def __init__(self, coordinator, schedule_id: str, schedule_name: str) -> None:
+        super().__init__(coordinator, schedule_id, schedule_name, key="text")
         self._attr_native_value: str | None = None
 
     def _apply(self, reading: Reading) -> None:
         self._attr_native_value = reading.text
 
 
-class OcrValueSensor(_PushReadingSensor):
+class OcrValueSensor(SchedulePushEntity, SensorEntity):
     """First numeric value extracted from the OCR text — useful for graphs."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator) -> None:
-        super().__init__(coordinator, key="value")
+    def __init__(self, coordinator, schedule_id: str, schedule_name: str) -> None:
+        super().__init__(coordinator, schedule_id, schedule_name, key="value")
         self._attr_native_value: float | None = None
 
     def _apply(self, reading: Reading) -> None:
         self._attr_native_value = _extract_value(reading.text)
 
 
-class LastCaptureSensor(_PushReadingSensor):
-    """Timestamp of the most recent reading the phone pushed."""
+class LastCaptureSensor(SchedulePushEntity, SensorEntity):
+    """Timestamp of the most recent reading this schedule pushed."""
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
-    def __init__(self, coordinator) -> None:
-        super().__init__(coordinator, key="last_capture")
+    def __init__(self, coordinator, schedule_id: str, schedule_name: str) -> None:
+        super().__init__(coordinator, schedule_id, schedule_name, key="last_capture")
         self._attr_native_value: datetime | None = None
 
     def _apply(self, reading: Reading) -> None:
         self._attr_native_value = _parse_iso_timestamp(reading.timestamp)
 
 
-class IlluminanceSensor(_PushReadingSensor):
+class IlluminanceSensor(SchedulePushEntity, SensorEntity):
     """Ambient light (lux) from the phone's light sensor."""
 
     _attr_device_class = SensorDeviceClass.ILLUMINANCE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = LIGHT_LUX
 
-    def __init__(self, coordinator) -> None:
-        super().__init__(coordinator, key="illuminance")
+    def __init__(self, coordinator, schedule_id: str, schedule_name: str) -> None:
+        super().__init__(coordinator, schedule_id, schedule_name, key="illuminance")
         self._attr_native_value: float | None = None
 
     def _apply(self, reading: Reading) -> None:
@@ -160,13 +189,15 @@ class IlluminanceSensor(_PushReadingSensor):
             self._attr_native_value = reading.light
 
 
-class _ScanCountSensor(_PushReadingSensor):
+class _ScanCountSensor(SchedulePushEntity, SensorEntity):
     """Count-as-state scan sensor with the full result list as an attribute."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator, key: str, attribute: str) -> None:
-        super().__init__(coordinator, key=key)
+    def __init__(
+        self, coordinator, schedule_id: str, schedule_name: str, key: str, attribute: str
+    ) -> None:
+        super().__init__(coordinator, schedule_id, schedule_name, key=key)
         self._attribute = attribute
         self._attr_native_value: int | None = None
         self._attr_extra_state_attributes: dict = {}
@@ -182,8 +213,10 @@ class WifiNetworkCountSensor(_ScanCountSensor):
 
     _attr_icon = "mdi:wifi"
 
-    def __init__(self, coordinator) -> None:
-        super().__init__(coordinator, key="wifi_networks", attribute="networks")
+    def __init__(self, coordinator, schedule_id: str, schedule_name: str) -> None:
+        super().__init__(
+            coordinator, schedule_id, schedule_name, key="wifi_networks", attribute="networks"
+        )
 
     def _apply(self, reading: Reading) -> None:
         self._apply_items(reading.wifi)
@@ -194,28 +227,30 @@ class BluetoothDeviceCountSensor(_ScanCountSensor):
 
     _attr_icon = "mdi:bluetooth"
 
-    def __init__(self, coordinator) -> None:
-        super().__init__(coordinator, key="bluetooth_devices", attribute="devices")
+    def __init__(self, coordinator, schedule_id: str, schedule_name: str) -> None:
+        super().__init__(
+            coordinator, schedule_id, schedule_name, key="bluetooth_devices", attribute="devices"
+        )
 
     def _apply(self, reading: Reading) -> None:
         self._apply_items(reading.bluetooth)
 
 
-# (reading field, native unit) for the three-axis hardware sensors.
-TRIAXIAL_SENSORS: tuple[tuple[str, str], ...] = (
-    ("gyroscope", "rad/s"),
-    ("magnetometer", "µT"),
-    ("accelerometer", "m/s²"),
-)
-
-
-class TriaxialAxisSensor(_PushReadingSensor):
+class TriaxialAxisSensor(SchedulePushEntity, SensorEntity):
     """One axis (x/y/z) of a three-axis hardware sensor — graphable per axis."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator, sensor_key: str, axis: str, unit: str) -> None:
-        super().__init__(coordinator, key=f"{sensor_key}_{axis}")
+    def __init__(
+        self,
+        coordinator,
+        schedule_id: str,
+        schedule_name: str,
+        sensor_key: str,
+        axis: str,
+        unit: str,
+    ) -> None:
+        super().__init__(coordinator, schedule_id, schedule_name, key=f"{sensor_key}_{axis}")
         self._sensor_key = sensor_key
         self._axis = axis
         self._attr_native_unit_of_measurement = unit
@@ -230,7 +265,24 @@ class TriaxialAxisSensor(_PushReadingSensor):
             self._attr_native_value = float(value)
 
 
-# --- Poll (coordinator-driven) ---
+# --- Per-schedule poll (coordinator-driven) ---
+
+
+class CountdownSensor(SchedulePollEntity, SensorEntity):
+    """Seconds until this schedule's next capture."""
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+
+    def __init__(self, coordinator, schedule_id: str, schedule_name: str) -> None:
+        super().__init__(coordinator, schedule_id, schedule_name, key="countdown")
+
+    @property
+    def native_value(self) -> int | None:
+        return _parse_hms_to_seconds((self.schedule_data or {}).get("countdown"))
+
+
+# --- Device-global poll (coordinator-driven) ---
 
 
 class BatterySensor(MobileSensorPollEntity, SensorEntity):
@@ -240,7 +292,7 @@ class BatterySensor(MobileSensorPollEntity, SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = PERCENTAGE
 
-    def __init__(self, coordinator) -> None:
+    def __init__(self, coordinator: MobileSensorCoordinator) -> None:
         super().__init__(coordinator, key="battery")
 
     @property
@@ -248,17 +300,3 @@ class BatterySensor(MobileSensorPollEntity, SensorEntity):
         battery = (self.coordinator.data or {}).get("battery") or {}
         level = battery.get("level")
         return int(level) if isinstance(level, (int, float)) else None
-
-
-class CountdownSensor(MobileSensorPollEntity, SensorEntity):
-    """Seconds until the next scheduled capture."""
-
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
-
-    def __init__(self, coordinator) -> None:
-        super().__init__(coordinator, key="countdown")
-
-    @property
-    def native_value(self) -> int | None:
-        return _parse_hms_to_seconds((self.coordinator.data or {}).get("countdown"))

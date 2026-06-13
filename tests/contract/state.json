@@ -1,0 +1,30 @@
+{
+    "schedules": {
+        "garage": {
+            "isActive": true,
+            "countdown": "00:04:30",
+            "lastRunIso": "2026-06-13T09:00:00Z"
+        },
+        "bench": {
+            "isActive": true,
+            "countdown": "00:00:20",
+            "lastRunIso": "2026-06-13T09:05:00Z"
+        }
+    },
+    "battery": {
+        "level": 85,
+        "isCharging": true,
+        "isFull": false
+    },
+    "isRooted": false,
+    "directChargingState": null,
+    "torchOn": true,
+    "logs": [
+        {
+            "id": "1",
+            "timestamp": "09:00:00",
+            "type": "SUCCESS",
+            "message": "Read: 42.5"
+        }
+    ]
+}

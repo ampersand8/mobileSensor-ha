@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT
@@ -14,10 +15,12 @@ from custom_components.mobilesensor.const import (
     CONF_MODEL,
     CONF_SW_VERSION,
 )
-from custom_components.mobilesensor.switch import CaptureLoopSwitch, FlashSwitch
+from custom_components.mobilesensor.switch import FlashSwitch, ScheduleEnabledSwitch
 
 
-def _coordinator(data: dict) -> MagicMock:
+def _coordinator(
+    data: dict | None = None, *, schedule: dict | None = None
+) -> MagicMock:
     entry = MagicMock()
     entry.entry_id = "e1"
     entry.title = "Pixel 7"
@@ -32,35 +35,61 @@ def _coordinator(data: dict) -> MagicMock:
     }
     coordinator = MagicMock()
     coordinator.entry = entry
-    coordinator.data = data
+    coordinator.data = data if data is not None else {}
+    coordinator.last_update_success = True
     coordinator.api = MagicMock(
-        start=AsyncMock(),
-        stop=AsyncMock(),
+        enable_schedule=AsyncMock(),
+        disable_schedule=AsyncMock(),
+        capture_schedule=AsyncMock(),
         set_flash=AsyncMock(),
-        capture_now=AsyncMock(),
     )
     coordinator.async_request_refresh = AsyncMock()
+
+    def _lookup(sid: str) -> dict[str, Any] | None:
+        if schedule is not None and schedule.get("id") == sid:
+            return schedule
+        return None
+
+    coordinator.schedule = _lookup
+    coordinator.schedules = [schedule] if schedule is not None else []
     return coordinator
 
 
-async def test_capture_loop_switch_reflects_state_and_controls(
+def _bench_schedule(**overrides: Any) -> dict[str, Any]:
+    sched = {"id": "bench", "name": "Lab Bench", "enabled": True, "isActive": True}
+    sched.update(overrides)
+    return sched
+
+
+async def test_schedule_enabled_switch_reflects_state_and_controls(
     hass: HomeAssistant,
 ) -> None:
-    coordinator = _coordinator({"isActive": True})
-    switch = CaptureLoopSwitch(coordinator)
+    schedule = _bench_schedule(enabled=True)
+    coordinator = _coordinator(schedule=schedule)
+    switch = ScheduleEnabledSwitch(coordinator, "bench", "Lab Bench")
 
     assert switch.is_on is True
 
     await switch.async_turn_off()
-    coordinator.api.stop.assert_awaited_once()
+    coordinator.api.disable_schedule.assert_awaited_once_with("bench")
     coordinator.async_request_refresh.assert_awaited()
 
     await switch.async_turn_on()
-    coordinator.api.start.assert_awaited_once()
+    coordinator.api.enable_schedule.assert_awaited_once_with("bench")
 
 
-async def test_capture_loop_switch_unknown_when_no_data(hass: HomeAssistant) -> None:
-    switch = CaptureLoopSwitch(_coordinator({}))
+async def test_schedule_enabled_switch_reflects_disabled(hass: HomeAssistant) -> None:
+    coordinator = _coordinator(schedule=_bench_schedule(enabled=False))
+    switch = ScheduleEnabledSwitch(coordinator, "bench", "Lab Bench")
+    assert switch.is_on is False
+
+
+async def test_schedule_enabled_switch_unknown_when_schedule_missing(
+    hass: HomeAssistant,
+) -> None:
+    # No matching schedule -> coordinator.schedule(id) returns None.
+    coordinator = _coordinator(schedule=_bench_schedule())
+    switch = ScheduleEnabledSwitch(coordinator, "garage", "Garage Meter")
     assert switch.is_on is None
 
 
@@ -91,8 +120,8 @@ async def test_flash_switch_optimistic_fallback_when_torch_absent(
 
 
 async def test_capture_now_button_triggers_capture(hass: HomeAssistant) -> None:
-    coordinator = _coordinator({})
-    button = CaptureNowButton(coordinator, coordinator.api)
+    coordinator = _coordinator(schedule=_bench_schedule())
+    button = CaptureNowButton(coordinator, coordinator.api, "bench", "Lab Bench")
 
     await button.async_press()
-    coordinator.api.capture_now.assert_awaited_once()
+    coordinator.api.capture_schedule.assert_awaited_once_with("bench")

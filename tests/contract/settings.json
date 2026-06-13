@@ -1,0 +1,12 @@
+{
+    "batteryGuardEnabled": false,
+    "batteryMin": 30,
+    "batteryMax": 80,
+    "chargerOnUrl": "",
+    "chargerOffUrl": "",
+    "directChargingMode": false,
+    "sysfsPath": "/sys/class/power_supply/battery/charging_enabled",
+    "remoteControlEnabled": false,
+    "hasPassword": false,
+    "deviceNameSuffix": ""
+}

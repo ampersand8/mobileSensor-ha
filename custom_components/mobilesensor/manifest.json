@@ -13,7 +13,7 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/ampersand8/mobileSensor-ha/issues",
   "requirements": [],
-  "version": "0.3.0",
+  "version": "0.4.0",
   "zeroconf": [
     "_mobilesensor._tcp.local."
   ]

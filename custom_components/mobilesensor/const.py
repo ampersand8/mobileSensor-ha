@@ -27,3 +27,12 @@ SIGNAL_READING: Final = f"{DOMAIN}_reading"
 
 # Coordinator
 DEFAULT_SCAN_INTERVAL_SECONDS: Final = 30
+
+# Schedule sub-device identifier suffix (one HA sub-device per schedule, via_device the phone)
+SCHEDULE_DEVICE_PREFIX: Final = "sched"
+
+# Endpoint auto-pointing: schedules whose endpoint is blank, still the app's factory
+# default, or already an HA webhook URL get pointed at our webhook. A deliberate custom
+# endpoint is left untouched.
+APP_DEFAULT_ENDPOINT: Final = "https://httpbin.org/post"
+WEBHOOK_PATH_MARKER: Final = "/api/webhook/"

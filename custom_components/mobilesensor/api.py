@@ -113,32 +113,41 @@ class MobileSensorApi:
     # --- Endpoint wrappers ---
 
     async def get_state(self) -> dict[str, Any]:
-        """GET /api/state — current runtime state of the phone."""
+        """GET /api/state — device-global runtime (battery, torch, rooted)."""
         return await self._request("GET", "/api/state")
 
-    async def get_config(self) -> dict[str, Any]:
-        """GET /api/config — current persisted config (password redacted)."""
-        return await self._request("GET", "/api/config")
+    async def get_schedules(self) -> list[dict[str, Any]]:
+        """GET /api/schedules — every schedule, config plus live runtime merged in.
 
-    async def patch_config(self, patch: dict[str, Any]) -> dict[str, Any]:
-        """POST /api/config — partial update of persisted config."""
-        return await self._request("POST", "/api/config", json=patch)
+        Each item is a ScheduleDto: id/name/endpoint/hours/minutes/seconds/enabled/
+        sensors[] plus isActive/countdown/lastRunIso.
+        """
+        result = await self._request("GET", "/api/schedules")
+        return result if isinstance(result, list) else []
 
-    async def start(self) -> None:
-        """POST /api/ocr/start — kick off the capture loop."""
-        await self._request("POST", "/api/ocr/start")
+    async def get_schedule(self, schedule_id: str) -> dict[str, Any]:
+        """GET /api/schedules/{id} — one schedule."""
+        return await self._request("GET", f"/api/schedules/{schedule_id}")
 
-    async def stop(self) -> None:
-        """POST /api/ocr/stop — halt the capture loop."""
-        await self._request("POST", "/api/ocr/stop")
+    async def update_schedule(self, schedule_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        """POST /api/schedules/{id} — replace a schedule (used to set its endpoint)."""
+        return await self._request("POST", f"/api/schedules/{schedule_id}", json=body)
+
+    async def enable_schedule(self, schedule_id: str) -> None:
+        """POST /api/schedules/{id}/enable — start exactly this schedule."""
+        await self._request("POST", f"/api/schedules/{schedule_id}/enable")
+
+    async def disable_schedule(self, schedule_id: str) -> None:
+        """POST /api/schedules/{id}/disable — pause exactly this schedule."""
+        await self._request("POST", f"/api/schedules/{schedule_id}/disable")
+
+    async def capture_schedule(self, schedule_id: str) -> None:
+        """POST /api/schedules/{id}/capture — one immediate capture for this schedule."""
+        await self._request("POST", f"/api/schedules/{schedule_id}/capture")
 
     async def set_flash(self, on: bool) -> None:
         """POST /api/flash — toggle the camera torch."""
         await self._request("POST", "/api/flash", json={"on": on})
-
-    async def capture_now(self) -> None:
-        """POST /api/capture — trigger a single immediate OCR capture."""
-        await self._request("POST", "/api/capture")
 
     async def get_device(self) -> DeviceInfo:
         """GET /api/device — stable identity for HA's device registry."""

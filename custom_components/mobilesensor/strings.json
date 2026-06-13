@@ -109,11 +109,14 @@
       },
       "rooted": {
         "name": "Root access"
+      },
+      "direct_charging": {
+        "name": "Direct charging"
       }
     },
     "switch": {
-      "capture_loop": {
-        "name": "Capture loop"
+      "enabled": {
+        "name": "Enabled"
       },
       "flash": {
         "name": "Flash"
@@ -122,6 +125,11 @@
     "button": {
       "capture_now": {
         "name": "Capture now"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Location"
       }
     },
     "camera": {

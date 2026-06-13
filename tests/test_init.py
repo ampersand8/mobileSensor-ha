@@ -1,4 +1,4 @@
-"""Tests for setup/unload and the best-effort webhook-URL push."""
+"""Tests for setup/unload and the best-effort per-schedule webhook-URL push."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from homeassistant.helpers.network import NoURLAvailableError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.mobilesensor.const import (
+    APP_DEFAULT_ENDPOINT,
     CONF_DEVICE_ID,
     CONF_DEVICE_NAME,
     CONF_MODEL,
@@ -31,6 +32,7 @@ WEBHOOK_URL = f"http://homeassistant.local:8123/api/webhook/{WEBHOOK_ID}"
 _PLATFORMS_NO_CAMERA = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
+    Platform.DEVICE_TRACKER,
     Platform.SENSOR,
     Platform.SWITCH,
 ]
@@ -54,16 +56,42 @@ def _entry() -> MockConfigEntry:
     )
 
 
-def _api(endpoint: str = "https://old.example/post") -> MagicMock:
+def _schedule(
+    schedule_id: str = "garage",
+    *,
+    endpoint: str = APP_DEFAULT_ENDPOINT,
+    name: str = "Garage Meter",
+) -> dict:
+    """A ScheduleDto-shaped dict with an OCR sensor so per-schedule entities appear."""
+    return {
+        "id": schedule_id,
+        "name": name,
+        "endpoint": endpoint,
+        "hours": 0,
+        "minutes": 5,
+        "seconds": 0,
+        "enabled": True,
+        "sensors": [{"id": f"{schedule_id}-ocr", "type": "ocr"}],
+        "isActive": True,
+        "countdown": "00:04:30",
+        "lastRunIso": "2026-06-13T09:00:00Z",
+    }
+
+
+def _api(schedules: list[dict] | None = None) -> MagicMock:
     api = MagicMock()
     api.get_state = AsyncMock(
         return_value={
-            "isActive": False,
             "battery": {"level": 50, "isCharging": False, "isFull": False},
+            "isRooted": False,
+            "torchOn": False,
+            "directChargingState": None,
         }
     )
-    api.get_config = AsyncMock(return_value={"endpoint": endpoint})
-    api.patch_config = AsyncMock(return_value={})
+    api.get_schedules = AsyncMock(
+        return_value=schedules if schedules is not None else [_schedule()]
+    )
+    api.update_schedule = AsyncMock(return_value={})
     api.stream_url = "http://192.168.1.5:8080/stream"
     return api
 
@@ -83,42 +111,60 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry, api: MagicMock, **
 
 async def test_setup_creates_entities_and_pushes_webhook(hass: HomeAssistant) -> None:
     entry = _entry()
-    api = _api(endpoint="https://old.example/post")
+    # Endpoint is the app's factory default → it gets (re)pointed at our webhook.
+    api = _api([_schedule("garage", endpoint=APP_DEFAULT_ENDPOINT)])
 
     assert await _setup(hass, entry, api, return_value=WEBHOOK_URL)
 
     assert entry.state is ConfigEntryState.LOADED
-    # Endpoint differed from our webhook → it gets pushed.
-    api.patch_config.assert_awaited_once_with({"endpoint": WEBHOOK_URL})
+    # The schedule's endpoint differed from our webhook → it gets pushed via
+    # update_schedule with a body carrying the webhook URL as the endpoint.
+    api.update_schedule.assert_awaited_once()
+    sched_id, body = api.update_schedule.await_args.args
+    assert sched_id == "garage"
+    assert body["endpoint"] == WEBHOOK_URL
     # The webhook is registered to receive readings.
     assert WEBHOOK_ID in hass.data.get("webhook", {})
-    # Platforms forwarded and produced entities.
+    # Platforms forwarded and produced per-schedule entities.
     registry = er.async_get(hass)
     entities = er.async_entries_for_config_entry(registry, entry.entry_id)
     assert entities
+
+
+async def test_setup_pushes_when_endpoint_blank(hass: HomeAssistant) -> None:
+    entry = _entry()
+    api = _api([_schedule("garage", endpoint="")])
+
+    assert await _setup(hass, entry, api, return_value=WEBHOOK_URL)
+
+    assert entry.state is ConfigEntryState.LOADED
+    api.update_schedule.assert_awaited_once()
+    sched_id, body = api.update_schedule.await_args.args
+    assert sched_id == "garage"
+    assert body["endpoint"] == WEBHOOK_URL
 
 
 async def test_setup_skips_push_when_endpoint_already_matches(
     hass: HomeAssistant,
 ) -> None:
     entry = _entry()
-    api = _api(endpoint=WEBHOOK_URL)
+    api = _api([_schedule("garage", endpoint=WEBHOOK_URL)])
 
     assert await _setup(hass, entry, api, return_value=WEBHOOK_URL)
 
     assert entry.state is ConfigEntryState.LOADED
-    api.patch_config.assert_not_awaited()
+    api.update_schedule.assert_not_awaited()
 
 
 async def test_setup_survives_missing_ha_url(hass: HomeAssistant) -> None:
     entry = _entry()
-    api = _api()
+    api = _api([_schedule("garage", endpoint=APP_DEFAULT_ENDPOINT)])
 
     assert await _setup(hass, entry, api, side_effect=NoURLAvailableError)
 
     assert entry.state is ConfigEntryState.LOADED
     # No reachable URL → nothing pushed, but setup still succeeds.
-    api.patch_config.assert_not_awaited()
+    api.update_schedule.assert_not_awaited()
 
 
 async def test_unload_unregisters_webhook(hass: HomeAssistant) -> None:

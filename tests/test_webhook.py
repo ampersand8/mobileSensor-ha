@@ -1,7 +1,15 @@
-"""Tests for the OCR-reading webhook receiver."""
+"""Tests for the capture-reading webhook receiver.
+
+There is no legacy flat ``{text, timestamp}`` path anymore: every schedule POSTs the
+same canonical envelope (``{schedule, scheduleId, timestamp}`` plus one optional key per
+sensor). A body without a string ``schedule`` is rejected with HTTP 400 and dispatches
+nothing.
+"""
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from unittest.mock import MagicMock
 
 from homeassistant.core import HomeAssistant
@@ -13,6 +21,8 @@ from custom_components.mobilesensor.const import SIGNAL_READING
 from custom_components.mobilesensor.webhook import Reading, async_register_webhook
 
 WEBHOOK_ID = "test-webhook-id"
+
+_FIXTURES = Path(__file__).parent / "contract"
 
 
 def _entry() -> MagicMock:
@@ -31,9 +41,10 @@ async def _register(hass: HomeAssistant) -> list[Reading]:
     return received
 
 
-async def test_valid_reading_dispatches_signal(
+async def test_flat_body_is_rejected(
     hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
 ) -> None:
+    """The old flat {text, timestamp} shape has no string schedule -> 400, no dispatch."""
     received = await _register(hass)
     client = await hass_client_no_auth()
 
@@ -41,12 +52,9 @@ async def test_valid_reading_dispatches_signal(
         f"/api/webhook/{WEBHOOK_ID}",
         json={"text": "42.5 kWh", "timestamp": "2026-05-29T10:00:00Z"},
     )
-    assert resp.status == 200
+    assert resp.status == 400
     await hass.async_block_till_done()
-
-    assert len(received) == 1
-    assert received[0].text == "42.5 kWh"
-    assert received[0].timestamp == "2026-05-29T10:00:00Z"
+    assert received == []
 
 
 async def test_non_json_payload_is_rejected(
@@ -61,58 +69,108 @@ async def test_non_json_payload_is_rejected(
     assert received == []
 
 
-async def test_non_string_fields_are_rejected(
+async def test_non_object_json_is_rejected(
     hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
 ) -> None:
+    """A valid-but-non-object JSON body (e.g. a list) -> 400, no dispatch."""
     received = await _register(hass)
     client = await hass_client_no_auth()
 
-    resp = await client.post(
-        f"/api/webhook/{WEBHOOK_ID}",
-        json={"text": 5, "timestamp": "2026-05-29T10:00:00Z"},
-    )
+    resp = await client.post(f"/api/webhook/{WEBHOOK_ID}", json=[1, 2, 3])
     assert resp.status == 400
     await hass.async_block_till_done()
     assert received == []
 
 
-FULL_ENVELOPE = {
-    "schedule": "Lab Bench",
-    "timestamp": "2026-06-04T10:00:00Z",
-    "ocr": {"text": "42.7"},
-    "location": {"lat": 37.7, "lon": -122.4, "fixTime": "2026-06-04T10:00:00Z"},
-    "wifi": {"networks": [{"ssid": "Home-5G", "bssid": "a4:2b", "rssi": -52, "frequency": 5240}]},
-    "bluetooth": {"devices": [{"name": "Mi Band", "address": "C8:00", "rssi": -71}]},
-    "light": 412,  # the phone may serialize a whole-number float as an int
-    "gyroscope": {"x": 0.1, "y": 0.2, "z": 0.3},
-    "magnetometer": {"x": 20.0, "y": -8.0, "z": 43.0},
-    "accelerometer": {"x": 0.02, "y": 0.01, "z": 9.79},
-}
-
-
 async def test_full_envelope_dispatches_all_sensor_fields(
     hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
 ) -> None:
+    """The golden full envelope round-trips into a Reading with every sensor populated."""
+    envelope = json.loads((_FIXTURES / "envelope_full.json").read_text())
     received = await _register(hass)
     client = await hass_client_no_auth()
 
-    resp = await client.post(f"/api/webhook/{WEBHOOK_ID}", json=FULL_ENVELOPE)
+    resp = await client.post(f"/api/webhook/{WEBHOOK_ID}", json=envelope)
     assert resp.status == 200
     await hass.async_block_till_done()
 
     assert len(received) == 1
     reading = received[0]
-    assert reading.schedule == "Lab Bench"
-    assert reading.timestamp == "2026-06-04T10:00:00Z"
-    assert reading.text == "42.7"
-    assert reading.location == FULL_ENVELOPE["location"]
-    assert reading.wifi == FULL_ENVELOPE["wifi"]["networks"]
-    assert reading.bluetooth == FULL_ENVELOPE["bluetooth"]["devices"]
+    assert reading.schedule == envelope["schedule"]
+    assert reading.schedule_id == envelope["scheduleId"]
+    assert reading.timestamp == envelope["timestamp"]
+    assert reading.text == envelope["ocr"]["text"]
+    assert reading.location == envelope["location"]
+    assert reading.wifi == envelope["wifi"]["networks"]
+    assert reading.bluetooth == envelope["bluetooth"]["devices"]
     assert reading.light == 412.0
     assert isinstance(reading.light, float)
-    assert reading.gyroscope == FULL_ENVELOPE["gyroscope"]
-    assert reading.magnetometer == FULL_ENVELOPE["magnetometer"]
-    assert reading.accelerometer == FULL_ENVELOPE["accelerometer"]
+    assert reading.gyroscope == envelope["gyroscope"]
+    assert reading.magnetometer == envelope["magnetometer"]
+    assert reading.accelerometer == envelope["accelerometer"]
+
+
+async def test_int_light_is_coerced_to_float(
+    hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
+) -> None:
+    """The phone may serialize a whole-number lux reading as an int; coerce to float."""
+    received = await _register(hass)
+    client = await hass_client_no_auth()
+
+    resp = await client.post(
+        f"/api/webhook/{WEBHOOK_ID}",
+        json={"schedule": "Bench", "timestamp": "2026-06-04T10:00:00Z", "light": 412},
+    )
+    assert resp.status == 200
+    await hass.async_block_till_done()
+
+    assert received[0].light == 412.0
+    assert isinstance(received[0].light, float)
+
+
+async def test_envelope_without_schedule_id_dispatches_with_none_id(
+    hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
+) -> None:
+    """No scheduleId -> reading.schedule_id is None but the reading is still accepted."""
+    received = await _register(hass)
+    client = await hass_client_no_auth()
+
+    resp = await client.post(
+        f"/api/webhook/{WEBHOOK_ID}",
+        json={
+            "schedule": "Lab Bench",
+            "timestamp": "2026-06-04T10:00:00Z",
+            "ocr": {"text": "42.7"},
+        },
+    )
+    assert resp.status == 200
+    await hass.async_block_till_done()
+
+    assert len(received) == 1
+    assert received[0].schedule == "Lab Bench"
+    assert received[0].schedule_id is None
+    assert received[0].text == "42.7"
+
+
+async def test_non_string_schedule_id_falls_back_to_none(
+    hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
+) -> None:
+    """A mistyped scheduleId degrades to None without rejecting the envelope."""
+    received = await _register(hass)
+    client = await hass_client_no_auth()
+
+    resp = await client.post(
+        f"/api/webhook/{WEBHOOK_ID}",
+        json={
+            "schedule": "Lab Bench",
+            "scheduleId": 123,
+            "timestamp": "2026-06-04T10:00:00Z",
+        },
+    )
+    assert resp.status == 200
+    await hass.async_block_till_done()
+
+    assert received[0].schedule_id is None
 
 
 async def test_envelope_without_ocr_dispatches_empty_text(
@@ -136,7 +194,7 @@ async def test_envelope_without_ocr_dispatches_empty_text(
 async def test_envelope_with_empty_scan_lists_keeps_empty_lists(
     hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
 ) -> None:
-    """Empty list = scanned, found none — distinct from the key being absent."""
+    """Empty list = scanned, found none -- distinct from the key being absent."""
     received = await _register(hass)
     client = await hass_client_no_auth()
 
@@ -188,6 +246,22 @@ async def test_envelope_without_timestamp_is_rejected(
     client = await hass_client_no_auth()
 
     resp = await client.post(f"/api/webhook/{WEBHOOK_ID}", json={"schedule": "S"})
+    assert resp.status == 400
+    await hass.async_block_till_done()
+    assert received == []
+
+
+async def test_envelope_without_schedule_is_rejected(
+    hass: HomeAssistant, hass_client_no_auth: ClientSessionGenerator
+) -> None:
+    """No string schedule -> 400 (this is what the old flat body now hits)."""
+    received = await _register(hass)
+    client = await hass_client_no_auth()
+
+    resp = await client.post(
+        f"/api/webhook/{WEBHOOK_ID}",
+        json={"timestamp": "2026-06-04T10:00:00Z", "ocr": {"text": "42.7"}},
+    )
     assert resp.status == 400
     await hass.async_block_till_done()
     assert received == []

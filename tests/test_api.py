@@ -68,18 +68,45 @@ async def test_connection_failure_raises_connect_error() -> None:
                 await api.get_state()
 
 
-async def test_patch_config_sends_json_body() -> None:
+async def test_get_schedules_returns_list() -> None:
     async with ClientSession() as session:
         api = MobileSensorApi("phone", 8080, None, session)
         with aioresponses() as m:
-            m.post("http://phone:8080/api/config", payload={"endpoint": "x"})
-            result = await api.patch_config({"endpoint": "x"})
-            assert result == {"endpoint": "x"}
+            m.get("http://phone:8080/api/schedules", payload=[{"id": "s1"}, {"id": "s2"}])
+            assert await api.get_schedules() == [{"id": "s1"}, {"id": "s2"}]
 
-            # The recorded request should carry the body.
+
+async def test_get_schedules_coerces_non_list_to_empty() -> None:
+    async with ClientSession() as session:
+        api = MobileSensorApi("phone", 8080, None, session)
+        with aioresponses() as m:
+            m.get("http://phone:8080/api/schedules", payload={"unexpected": True})
+            assert await api.get_schedules() == []
+
+
+async def test_schedule_lifecycle_actions_hit_their_paths() -> None:
+    async with ClientSession() as session:
+        api = MobileSensorApi("phone", 8080, None, session)
+        with aioresponses() as m:
+            m.post("http://phone:8080/api/schedules/s1/enable", payload={"ok": True})
+            m.post("http://phone:8080/api/schedules/s1/disable", payload={"ok": True})
+            m.post("http://phone:8080/api/schedules/s1/capture", payload={"ok": True})
+            await api.enable_schedule("s1")
+            await api.disable_schedule("s1")
+            await api.capture_schedule("s1")
+            assert len(m.requests) == 3
+
+
+async def test_update_schedule_sends_body() -> None:
+    async with ClientSession() as session:
+        api = MobileSensorApi("phone", 8080, None, session)
+        with aioresponses() as m:
+            m.post("http://phone:8080/api/schedules/s1", payload={"id": "s1", "endpoint": "x"})
+            result = await api.update_schedule("s1", {"endpoint": "x"})
+            assert result == {"id": "s1", "endpoint": "x"}
+
             request_key = next(iter(m.requests))
-            request_body = m.requests[request_key][0].kwargs["json"]
-            assert request_body == {"endpoint": "x"}
+            assert m.requests[request_key][0].kwargs["json"] == {"endpoint": "x"}
 
 
 async def test_set_flash_serialises_payload() -> None:

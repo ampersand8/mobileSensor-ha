@@ -21,9 +21,11 @@ _LOGGER = logging.getLogger(__name__)
 class Reading:
     """A single capture pushed by the phone.
 
-    Two wire shapes feed this: legacy single-OCR schedules POST a flat ``{text, timestamp}``
-    body, while multi-sensor schedules POST an *envelope* carrying the schedule name plus one
+    Every schedule POSTs the same *envelope*: ``{schedule, scheduleId, timestamp}`` plus one
     optional key per sensor (the key set is locked by the app's ``EnvelopeContractTest``).
+    ``schedule_id`` is the stable id used to attribute the reading to the right schedule's
+    entities — robust across renames and duplicate schedule names; ``schedule`` is the
+    human-readable name.
 
     ``text`` is the raw OCR output ("" when the capture carried no OCR sensor) and
     ``timestamp`` is an ISO-8601 UTC string produced by the phone's clock. A ``None`` sensor
@@ -34,6 +36,7 @@ class Reading:
     text: str
     timestamp: str
     schedule: str | None = None
+    schedule_id: str | None = None
     location: dict | None = None  # {lat, lon, alt?, accuracy?, speed?, bearing?, fixTime}
     wifi: list[dict] | None = None  # [{ssid, bssid, rssi(dBm), frequency(MHz)}]
     bluetooth: list[dict] | None = None  # [{name?, address, rssi(dBm)}]
@@ -78,6 +81,9 @@ def _parse_envelope(payload: dict) -> Reading | None:
     timestamp = payload.get("timestamp")
     if not isinstance(schedule, str) or not isinstance(timestamp, str):
         return None
+    schedule_id = payload.get("scheduleId")
+    if not isinstance(schedule_id, str):
+        schedule_id = None
     ocr = payload.get("ocr")
     text = ocr.get("text") if isinstance(ocr, dict) else ""
     if not isinstance(text, str):
@@ -86,6 +92,7 @@ def _parse_envelope(payload: dict) -> Reading | None:
         text=text,
         timestamp=timestamp,
         schedule=schedule,
+        schedule_id=schedule_id,
         location=_opt_dict(payload, "location"),
         wifi=_opt_scan_list(payload, "wifi", "networks"),
         bluetooth=_opt_scan_list(payload, "bluetooth", "devices"),
@@ -103,35 +110,22 @@ def async_register_webhook(hass: HomeAssistant, entry: ConfigEntry, webhook_id: 
     async def _handle(hass: HomeAssistant, _webhook_id: str, request: Request) -> Response:
         try:
             payload = await request.json()
-        except json.JSONDecodeError, ValueError:
+        except (json.JSONDecodeError, ValueError):
             _LOGGER.warning("Webhook %s received non-JSON payload", _webhook_id)
             return Response(status=400, text="invalid json")
         if not isinstance(payload, dict):
             _LOGGER.warning("Webhook %s received non-object payload", _webhook_id)
             return Response(status=400, text="invalid json")
 
-        if "schedule" in payload:
-            # Multi-sensor envelope from the app's PayloadBuilder.
-            reading = _parse_envelope(payload)
-            if reading is None:
-                _LOGGER.warning(
-                    "Webhook %s envelope missing schedule/timestamp strings: %r",
-                    _webhook_id,
-                    payload,
-                )
-                return Response(status=400, text="invalid envelope")
-        else:
-            # Legacy flat body from single-OCR schedules — keep its exact validation.
-            text = payload.get("text", "")
-            timestamp = payload.get("timestamp", "")
-            if not isinstance(text, str) or not isinstance(timestamp, str):
-                _LOGGER.warning(
-                    "Webhook %s payload missing expected string fields: %r",
-                    _webhook_id,
-                    payload,
-                )
-                return Response(status=400, text="missing text/timestamp")
-            reading = Reading(text=text, timestamp=timestamp)
+        # Every schedule POSTs the same canonical envelope (see app PayloadBuilder).
+        reading = _parse_envelope(payload)
+        if reading is None:
+            _LOGGER.warning(
+                "Webhook %s envelope missing schedule/timestamp strings: %r",
+                _webhook_id,
+                payload,
+            )
+            return Response(status=400, text="invalid envelope")
 
         async_dispatcher_send(hass, f"{SIGNAL_READING}_{entry.entry_id}", reading)
         return Response(status=200, text="ok")

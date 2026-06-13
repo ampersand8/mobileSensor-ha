@@ -1,0 +1,62 @@
+{
+    "schedule": "Lab Bench",
+    "scheduleId": "bench",
+    "timestamp": "2026-06-13T09:05:00Z",
+    "ocr": {
+        "text": "42.7"
+    },
+    "location": {
+        "lat": 37.77491,
+        "lon": -122.41942,
+        "alt": 14.2,
+        "accuracy": 4.0,
+        "speed": 1.5,
+        "bearing": 90.0,
+        "fixTime": "2026-06-13T09:05:00Z"
+    },
+    "wifi": {
+        "networks": [
+            {
+                "ssid": "Home-5G",
+                "bssid": "a4:2b:00:11:22:33",
+                "rssi": -52,
+                "frequency": 5240
+            },
+            {
+                "ssid": "Cafe",
+                "bssid": "10:20:30:40:50:60",
+                "rssi": -78,
+                "frequency": 2412
+            }
+        ]
+    },
+    "bluetooth": {
+        "devices": [
+            {
+                "name": "Mi Band",
+                "address": "C8:00:11:22:33:44",
+                "rssi": -71
+            },
+            {
+                "address": "D0:11:22:33:44:55",
+                "rssi": -83
+            }
+        ]
+    },
+    "light": 412.0,
+    "gyroscope": {
+        "x": 0.1,
+        "y": 0.2,
+        "z": 0.3
+    },
+    "magnetometer": {
+        "x": 20.0,
+        "y": -8.0,
+        "z": 43.0
+    },
+    "accelerometer": {
+        "x": 0.02,
+        "y": 0.01,
+        "z": 9.79
+    }
+}
